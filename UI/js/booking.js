@@ -1,253 +1,323 @@
-import { supabase } from '../../Server/supabase-client.js'
-import { checkSession, logout } from '../../Server/app.js'
+import { supabase } from '../../Server/supabase-client.js';
+import { logout } from '../../Server/app.js';
 
-const modal = document.getElementById('popupDate');
-const openBtn = document.getElementById('dateBtn');
-const closeBtn = document.getElementById('closeBtn');
-const dateInput = document.getElementById('bookDate');
-const dateDisplay = document.getElementById('currentDateDisplay');
-const shortcutBtns = document.querySelectorAll('.shortcut-btn');
+const $ = id => document.getElementById(id);
 
-// Helper: Format date to YYYY-MM-DD
-function formatDate(date) {
-    const d = new Date(date);
-    let month = '' + (d.getMonth() + 1);
-    let day = '' + d.getDate();
-    const year = d.getFullYear();
-    if (month.length < 2) month = '0' + month;
-    if (day.length < 2) day = '0' + day;
-    return [year, month, day].join('-');
+const modal     = $('popupDate');
+const dateInput = $('bookDate');
+const submitBtn = $('submitBtn');
+
+const MAX = 3;
+
+let machines = [];
+let userId   = null;
+let loadId   = 0;
+
+function el(tag, className = '', text = '') {
+    const e = document.createElement(tag);
+    e.className = className;
+    e.textContent = text;
+    return e;
 }
 
-// Helper: Update the display in the navbar
-function updateDateDisplay(dateString) {
-    const selected = new Date(dateString + 'T00:00:00'); // Force local timezone
-    const today = new Date();
-    today.setHours(0, 0, 0, 0);
+const toasts = el('div', 'toasts');
+toasts.setAttribute('aria-live', 'polite');
+document.body.append(toasts);
 
-    const tomorrow = new Date(today);
-    tomorrow.setDate(tomorrow.getDate() + 1);
+function toast(message, type = 'error') {
+    const t = el('div', `toast ${type}`, message);
+    toasts.append(t);
+    setTimeout(() => t.remove(), 4500);
+}
 
-    if (selected.getTime() === today.getTime()) {
-        dateDisplay.textContent = 'Today';
-    } else if (selected.getTime() === tomorrow.getTime()) {
-        dateDisplay.textContent = 'Tomorrow';
-    } else {
-        // Format as "Mon DD" (e.g., Oct 24)
-        dateDisplay.textContent = selected.toLocaleDateString('en-US', { month: 'short', day: 'numeric' });
+function ask({ title, lines = [], placeholder, actions }) {
+    const d = el('dialog', 'ask');
+    const form = el('form');
+    form.method = 'dialog';
+
+    form.append(el('h2', '', title));
+    form.append(...lines.map(l => el('p', '', l)));
+
+    const note = el('textarea');
+    if (placeholder) {
+        Object.assign(note, { placeholder, maxLength: 200, rows: 3 });
+        form.append(note);
     }
+
+    [...actions, ['', 'Close', 'quiet']].forEach(([value, label, style]) => {
+        const b = el('button', `action ${style || ''}`, label);
+        b.value = value;
+        form.append(b);
+    });
+
+    d.append(form);
+    document.body.append(d);
+    d.showModal();
+
+    return new Promise(resolve => {
+        d.addEventListener('close', () => {
+            resolve({ choice: d.returnValue, note: note.value.trim() });
+            d.remove();
+        });
+    });
 }
 
-// Set default date to Today
-const todayString = formatDate(new Date());
-dateInput.value = todayString;
-updateDateDisplay(todayString);
+const formatDate = d =>
+    [d.getFullYear(), d.getMonth() + 1, d.getDate()]
+        .map(n => String(n).padStart(2, '0'))
+        .join('-');
 
-// Modal Open/Close
-openBtn.addEventListener('click', () => {
-    modal.showModal(); 
-});
+const daysFromNow = n => {
+    const d = new Date();
+    d.setDate(d.getDate() + n);
+    return formatDate(d);
+};
 
-closeBtn.addEventListener('click', () => {
-    modal.close();
-});
+function setDate(value) {
+    if (!value) return;
+    dateInput.value = value;
 
-// Listen for date input changes
-dateInput.addEventListener('change', (e) => {
-    updateDateDisplay(e.target.value);
+    $('currentDateDisplay').textContent =
+        value === daysFromNow(0) ? 'Today' :
+        value === daysFromNow(1) ? 'Tomorrow' :
+        new Date(value + 'T00:00:00').toLocaleDateString('en-US', {
+            month: 'short', day: 'numeric'
+        });
+
+    document.querySelectorAll('.slot.selected')
+        .forEach(b => b.classList.remove('selected'));
+
     updateGrid();
-});
-
-// Handle Shortcuts
-shortcutBtns.forEach(btn => {
-    btn.addEventListener('click', () => {
-        const offset = parseInt(btn.dataset.offset);
-        const newDate = new Date();
-        newDate.setDate(newDate.getDate() + offset);
-        
-        const formatted = formatDate(newDate);
-        dateInput.value = formatted;
-        updateDateDisplay(formatted);
-        updateGrid();
-    });
-});
-
-
-//grids
-function buildHeader(theadRowId, machines) {
-  const tr = document.getElementById(theadRowId);
-  tr.querySelectorAll('th:not(:first-child)').forEach(th => th.remove());
-
-  machines.forEach(m => {
-    const th = document.createElement('th');
-    th.textContent = m.name.slice(-1);
-    tr.appendChild(th);
-  });
 }
 
-function buildGrid(tableId, timeslots, machines) {
-  const table = document.querySelector(`#${tableId}`);
-  const tbody = table.querySelector('tbody');
-  tbody.innerHTML = '';
+dateInput.min = daysFromNow(0);
 
-  const topLeftTh = table.querySelector('thead th');
-  if (topLeftTh) topLeftTh.classList.add('sticky-corner');
+$('dateBtn').addEventListener('click', () => modal.showModal());
+$('closeBtn').addEventListener('click', () => modal.close());
+dateInput.addEventListener('change', () => setDate(dateInput.value));
 
-  timeslots.forEach((slot) => {
-    const tr = document.createElement('tr');
+document.querySelectorAll('.shortcut-btn').forEach(b =>
+    b.addEventListener('click', () =>
+        setDate(daysFromNow(Number(b.dataset.offset)))));
 
-    const th = document.createElement('th');
-    th.textContent = slot.label.substring(0,5);
-    th.classList.add('sticky-time');
-    tr.appendChild(th);
+function buildTable(tableId, headId, timeslots, list) {
+    const head = $(headId);
+    const tbody = document.querySelector(`#${tableId} tbody`);
 
-    machines.forEach((machine) => {
-      const td = document.createElement('td');
-      const btn = document.createElement('button');
+    head.querySelectorAll('th:not(:first-child)').forEach(th => th.remove());
+    tbody.innerHTML = '';
 
-      btn.className = 'slot';
-      
-      // IDs for the database
-      btn.dataset.timeslotId = slot.id;
-      btn.dataset.machineId = machine.id;
-      
-      // Labels for the UI
-      btn.dataset.timeLabel = slot.label.substring(0,5);
-      btn.dataset.machineName = machine.name;
-
-      td.appendChild(btn);
-      tr.appendChild(td);
-
+    list.forEach(m => {
+        const th = el('th');
+        const b = el('button', 'machine');
+        b.type = 'button';
+        b.dataset.machineId = m.id;
+        b.addEventListener('click', () => reportMachine(m.id));
+        th.append(b);
+        head.append(th);
     });
 
-    tbody.appendChild(tr);
-  });
+    timeslots.forEach(slot => {
+        const tr = el('tr');
+        tr.append(el('th', 'sticky-time', slot.label.substring(0, 5)));
+
+        list.forEach(m => {
+            const td = el('td');
+            const b = el('button', 'slot');
+            b.type = 'button';
+            Object.assign(b.dataset, {
+                timeslotId: slot.id,
+                machineId:  m.id,
+                type:       m.type,
+            });
+            b.setAttribute('aria-label', `${m.name} at ${slot.label}`);
+            b.addEventListener('click', () => b.classList.toggle('selected'));
+            td.append(b);
+            tr.append(td);
+        });
+
+        tbody.append(tr);
+    });
 }
 
-function attachSlotHandler(tableId) {
-  document.querySelector(`#${tableId}`).addEventListener('click', (e) => {
-    const btn = e.target.closest('.slot');
-    if (!btn) return;
-    
-    // if (btn.classList.contains('broken') || btn.classList.contains('booked')) return;
-
-    btn.className = btn.classList.contains('mine') ? 'slot' : 'slot mine';
-  });
-}
-
-
-// --- Initialization ---
-async function initGrids() {
-  const [machinesRes, timeslotsRes] = await Promise.all([
-    supabase.from('machines').select('id, name, type').order('name'), // Added 'type' here to filter
-    supabase.from('time_slots').select('id, label').eq('active', true).order('display_order')
-  ]);
-
-  if (machinesRes.error || timeslotsRes.error) {
-     console.error('Machines Error:', machinesRes.error?.message);
-    console.error('Timeslots Error:', timeslotsRes.error?.message);
-    return;
-  }
-
-  const allMachines = machinesRes.data;
-  const timeslots = timeslotsRes.data;
-// console.log("All machines from DB:", allMachines);
-
-  const washers = allMachines.filter(m => m.type === 'Washer');
-  const dryers = allMachines.filter(m => m.type === 'Dryer');
-//  console.log("Washers found:", washers);
-//   console.log("Dryers found:", dryers);
-  // Build Washing Grid
-  buildHeader('washing-head', washers);
-  buildGrid('washing-grid', timeslots, washers);
-  attachSlotHandler('washing-grid');
-
-  // Build Dryer Grid
-  buildHeader('dryer-head', dryers);
-  buildGrid('dryer-grid', timeslots, dryers);
-  attachSlotHandler('dryer-grid');
-}
+const isLocked = m =>
+    m.is_locked && (!m.locked_until || new Date(m.locked_until) > new Date());
 
 async function updateGrid() {
-  const savedUser = sessionStorage.getItem("username");
-  if (!savedUser) return;
+    const request = ++loadId;
 
+    const [mRes, bRes] = await Promise.all([
+        supabase.from('machines').select('*').order('name'),
+        supabase.from('bookings')
+            .select('machine_id, slot_id, booked_by')
+            .eq('booking_date', dateInput.value)
+            .eq('status', 'Booked'),
+    ]);
 
+    if (request !== loadId) return;
 
-  const { data: dataU, error: errorU } = await supabase
-    .from('users')
-    .select('id')
-    .eq('username', savedUser)
-    .single();
+    if (mRes.error || bRes.error) {
+        return toast('Could not load bookings. Refresh to try again.');
+    }
 
-  if (errorU || !dataU) {
-    console.error('Error fetching user:', errorU?.message);
-    return;
-  }
+    machines = mRes.data;
 
-  const userId = dataU.id;
+    machines.forEach(m => {
+        const head = document.querySelector(
+            `.machine[data-machine-id="${m.id}"]`);
+        if (!head) return;
 
-  const { data: allBookings, error } = await supabase
-    .from('bookings')
-    .select('machine_id, slot_id, booked_by')
-    .eq('booking_date', dateInput.value);
+        const locked = isLocked(m);
+        const state  = locked ? 'locked' : m.is_broken ? 'broken' : '';
 
-  if (error) {
-    console.error('Error fetching bookings:', error.message);
-    return;
-  }
+        head.textContent =
+            (m.name.match(/\d+$/)?.[0] ?? m.name) +
+            (locked ? ' 🔒' : m.is_broken ? ' ⚠' : '');
 
-  document.querySelectorAll('.slot').forEach(button => {
-    button.classList.remove('mine', 'booked');
-    button.disabled = false;
-  });
+        head.className = `machine ${state}`;
+        head.title =
+            `${m.name}: ` +
+            (locked ? m.locked_reason || 'locked'
+                    : m.is_broken ? m.broken_note || 'reported broken'
+                    : 'tap to report a fault');
 
-//   const todaysBookings = allBookings.filter(b => b.booking_date === dateInput.value);
+        document.querySelectorAll(
+            `.slot[data-machine-id="${m.id}"]`
+        ).forEach(b => {
+            const booking = bRes.data.find(
+                x => x.machine_id == m.id && x.slot_id == b.dataset.timeslotId);
 
-  allBookings.forEach(booking => {
-    const button = document.querySelector(
-      `.slot[data-machine-id="${booking.machine_id}"][data-timeslot-id="${booking.slot_id}"]`
+            const keep = b.classList.contains('selected') && !booking && !locked;
+            const mine = booking?.booked_by === userId;
+
+            b.className = [
+                'slot',
+                state,
+                booking ? (mine ? 'mine' : 'booked') : '',
+                keep ? 'selected' : '',
+            ].filter(Boolean).join(' ');
+
+            b.disabled = Boolean(booking) || locked;
+        });
+    });
+}
+
+async function reportMachine(id) {
+    const m = machines.find(x => x.id === id);
+    if (!m) return;
+
+    if (isLocked(m)) {
+        return toast(
+            `${m.name} is locked by an admin. ${m.locked_reason || ''}`,
+            'warn');
+    }
+
+    const { choice, note } = await ask(
+        m.is_broken
+            ? {
+                title: `${m.name} is reported broken`,
+                lines: [
+                    m.broken_note || 'No details given.',
+                    `Reported ${new Date(m.broken_since).toLocaleString()}. ` +
+                    `Reports: ${m.broken_report_count}`,
+                ],
+                placeholder: 'Add details (optional)',
+                actions: [
+                    ['broken', 'Still broken', 'danger'],
+                    ['fixed',  'It works now'],
+                ],
+            }
+            : {
+                title: `Report ${m.name}`,
+                lines: ['Everyone will see this warning.'],
+                placeholder: 'What is wrong? (optional)',
+                actions: [
+                    ['broken', 'Report as broken', 'danger'],
+                ],
+            }
     );
 
-    if (button) {
-      if (booking.booked_by === userId) {
-        button.classList.add('mine');
-        button.disabled = true;
-      } else {
-        button.classList.add('booked');
-        button.disabled = true;
-      }
+    if (!choice) return;
+
+    const { error } = await supabase.rpc('report_machine', {
+        p_machine_id: id,
+        p_is_broken:  choice === 'broken',
+        p_note:       note || null,
+    });
+
+    if (error) return toast(error.message);
+
+    toast(
+        choice === 'broken' ? 'Fault reported. Thanks!' : 'Marked as working.',
+        'success');
+
+    updateGrid();
+}
+
+submitBtn.addEventListener('click', async () => {
+    const selected = [...document.querySelectorAll('.slot.selected')];
+    if (!selected.length) {
+        return toast('Tap at least one free slot first.', 'warn');
     }
-  });
-}
 
-async function init() {
-  await initGrids();
+    for (const type of ['Washer', 'Dryer']) {
+        if (!selected.some(b => b.dataset.type === type)) continue;
 
-//   const { data, error } = await supabase
-//     .from('booking')
-//     .select('booking_date')
+        const all = [...document.querySelectorAll(
+            `.slot.selected[data-type="${type}"], .slot.mine[data-type="${type}"]`
+        )];
+        const name = type.toLowerCase() + 's';
 
-//   if (error || !data) {
-//     console.error('Error:', errorU?.message);
-//     return;
-//   }
+        if (all.length > MAX) {
+            return toast(`You can book up to ${MAX} ${name} per day.`);
+        }
 
+        if (new Set(all.map(b => b.dataset.timeslotId)).size > 1) {
+            return toast(`All your ${name} must be in the same time slot.`);
+        }
+    }
 
-//   if(dateInput == data.booking_date)
-//   {
+    submitBtn.disabled = true;
+    try {
+        const faulty = machines.filter(
+            m => m.is_broken &&
+                 selected.some(b => b.dataset.machineId == m.id));
 
-//   }
-  await updateGrid();
-}
+        if (faulty.length) {
+            const { choice } = await ask({
+                title: 'Reported faults',
+                lines: faulty.map(m =>
+                    `${m.name}: ${m.broken_note || 'reported broken'}`),
+                actions: [['book', 'Book anyway']],
+            });
+            if (choice !== 'book') return;
+        }
 
-init();
+        const { error } = await supabase.from('bookings').insert(
+            selected.map(b => ({
+                machine_id:   b.dataset.machineId,
+                slot_id:      b.dataset.timeslotId,
+                booked_by:    userId,
+                booking_date: dateInput.value,
+            }))
+        );
 
+        if (error) {
+            toast(
+                error.code === '23505'
+                    ? 'Someone just took one of those slots. Pick another.'
+                    : 'Booking failed. Please try again.');
+        } else {
+            toast('Booking confirmed.', 'success');
+        }
 
-document.getElementById('signOutBtn')
-    .addEventListener('click', handleSignOut);
+        await updateGrid();
+    } finally {
+        submitBtn.disabled = false;
+    }
+});
 
-async function handleSignOut() {
+$('signOutBtn').addEventListener('click', async () => {
     try {
         await logout();
     } catch (err) {
@@ -256,73 +326,54 @@ async function handleSignOut() {
         sessionStorage.clear();
         window.location.replace('login.html');
     }
+});
+
+async function init() {
+    const { data } = await supabase.auth.getUser();
+    if (!data?.user) {
+        return window.location.replace('login.html');
+    }
+    userId = data.user.id;
+
+    const [m, t] = await Promise.all([
+        supabase.from('machines').select('id, name, type').order('name'),
+        supabase.from('time_slots').select('id, label')
+            .eq('active', true).order('display_order'),
+    ]);
+
+    if (m.error || t.error) {
+        return toast('Could not load the timetable.');
+    }
+
+    buildTable(
+        'washing-grid', 'washing-head',
+        t.data, m.data.filter(x => x.type === 'Washer'));
+    buildTable(
+        'dryer-grid', 'dryer-head',
+        t.data, m.data.filter(x => x.type === 'Dryer'));
+
+    const legend = el('div', 'legend');
+    [
+        ['',         'Free'],
+        ['selected', 'Selected'],
+        ['mine',     'Yours'],
+        ['booked',   'Taken'],
+        ['broken',   'Fault'],
+    ].forEach(([c, label]) => {
+        const s = el('span', '', label);
+        s.prepend(el('i', c));
+        legend.append(s);
+    });
+    legend.append(el('small', '', 'Tap a machine number to report a fault.'));
+    $('washing-grid').before(legend);
+
+    const nav = document.querySelector('nav, header');
+    if (nav) {
+        document.documentElement.style.setProperty(
+            '--nav-h', `${nav.offsetHeight}px`);
+    }
+
+    setDate(daysFromNow(0));
 }
 
-submitBtn.addEventListener('click', async () => {
-    const selectedButtons = Array.from(document.querySelectorAll('.slot.mine'));
-
-    if (selectedButtons.length === 0) {
-        alert("Please select at least one Washer or Dryer slot.");
-        return;
-    }
-
-    // separate Washers and Dryers
-    const washers = selectedButtons.filter(btn => btn.dataset.machineName.includes("Washer"));
-    const dryers  = selectedButtons.filter(btn => btn.dataset.machineName.includes("Dryer"));
-
-    if (washers.length > 3 || dryers.length > 3) {
-        alert("You can only book up to 3 Washers and 3 Dryers.");
-        return;
-    }
-
-    const firstWasherTime = washers[0]?.dataset.timeLabel;
-    if (!washers.every(btn => btn.dataset.timeLabel === firstWasherTime)) {
-        alert("All selected Washers must be booked in the same time slot.");
-        return;
-    }
-
-    const firstDryerTime = dryers[0]?.dataset.timeLabel;
-    if (!dryers.every(btn => btn.dataset.timeLabel === firstDryerTime)) {
-        alert("All selected Dryers must be booked in the same time slot.");
-        return;
-    }
-
-    const savedUser = sessionStorage.getItem("username");
-    console.log(savedUser);
-    console.log("Username from sessionStorage:", savedUser);
-    const { data: dataU, error: errorU } = await supabase
-        .from('users')
-        .select('*')
-        .eq('username', savedUser);
-    if (errorU) {
-        console.error('Error fetching user:', errorU.message); 
-        return;
-    } 
-    if (!dataU || dataU.length === 0) {
-        console.log('User not found');
-        return; 
-    }
-    const userId = dataU[0].id; 
-
-    const bookingsToInsert = selectedButtons.map((button) => ({
-        machine_id: button.dataset.machineId,
-        slot_id: button.dataset.timeslotId,
-        booked_by: userId, 
-        booking_date: dateInput.value,
-        status: 'Booked',
-        created_at: new Date().toISOString()
-    }));
-
-    const { data, error } = await supabase
-        .from('bookings')
-        .insert(bookingsToInsert);
-
-    if (error) {
-        console.error('Error saving booking:', error.message);
-        alert("There was an error saving your booking. Please try again.");
-    } else {
-        alert("Booking successful!");
-        updateGrid();
-        window.location.reload(); 
-    }
-});
+init();

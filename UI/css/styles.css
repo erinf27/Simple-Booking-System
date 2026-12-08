@@ -1,4 +1,21 @@
-/* styles.css - Light Theme with #e2b714 Accent */
+/* ============================================================
+   Light theme, #e2b714 accent
+   ============================================================ */
+
+/* ---------- Design tokens ---------- */
+:root {
+    --bg:      #e2e2e2;   /* page background        */
+    --panel:   #d1d1d1;   /* table headers, inactive */
+    --card:    #ededed;   /* slot / input surfaces   */
+    --text:    #4a4a4a;
+    --accent:  #e2b714;   /* brand yellow            */
+    --red:     #ca4754;   /* booked / danger         */
+    --warn:    #e07b24;   /* broken machine          */
+    --nav-h:   78px;      /* used to offset sticky thead */
+}
+
+
+/* ---------- Reset & base ---------- */
 * {
     margin: 0;
     padding: 0;
@@ -6,234 +23,389 @@
 }
 
 body.mainbody {
-    font-family: 'Roboto Mono', 'Consolas', 'Courier New', monospace;
-    background: #e2e2e2; 
-    color: #5e5e5e; 
+    font-family: 'Roboto Mono', Consolas, monospace;
+    background: var(--bg);
+    color: var(--text);
     min-height: 100vh;
-    scroll-padding-top: 100px; 
 }
 
-/* --- Center the Dialog --- */
+button {
+    font-family: inherit;
+    touch-action: manipulation;
+}
+
+/* Keyboard-only focus ring (doesn't show on mouse click) */
+button:focus-visible {
+    outline: 3px solid #323437;
+    outline-offset: 1px;
+}
+
+
+/* ============================================================
+   Dialogs (date picker + any future modal)
+   ============================================================ */
 dialog {
     position: fixed;
-    top: 50%;
-    left: 50%;
-    transform: translate(-50%, -50%);
-    margin: 0;
-    padding: 30px 20px;
-    border: 2px solid #d1d1d1;
+    inset: 0;
+    margin: auto;
+    width: min(360px, calc(100% - 32px));
+    height: fit-content;
+    max-height: 90dvh;
+    overflow: auto;
+    padding: 24px 20px;
+    border: 0;
+    border-top: 5px solid var(--accent);
     border-radius: 12px;
-    box-shadow: 0 10px 40px rgba(0, 0, 0, 0.2);
-    width: 340px;
+    background: var(--bg);
+    color: var(--text);
     text-align: center;
-    background-color: #e2e2e2;
+    box-shadow: 0 12px 40px #0004;
 }
 
 dialog::backdrop {
-    background-color: rgba(94, 94, 94, 0.4);
+    background: #5e5e5e66;
     backdrop-filter: blur(3px);
 }
 
+/* Row of "Today / Tomorrow / In 2 days" pills */
 .date-shortcuts {
     display: flex;
+    flex-wrap: wrap;
     gap: 8px;
     justify-content: center;
     margin-bottom: 20px;
 }
 
 .shortcut-btn {
-    background: #d1d1d1;
-    border: none;
-    padding: 8px 12px;
+    background: var(--panel);
+    border: 0;
+    padding: 10px 12px;
     border-radius: 6px;
-    font-family: inherit;
-    font-size: 13px;
-    color: #5e5e5e;
+    color: var(--text);
     cursor: pointer;
-    transition: all 0.2s;
 }
 
 .shortcut-btn:hover {
-    background: #e2b714;
-    color: #e2e2e2;
+    background: var(--accent);
 }
 
-dialog input[type="date"] {
+/* Date input & any textarea inside a dialog or .ask panel */
+dialog input[type="date"],
+.ask textarea {
     width: 100%;
     padding: 12px;
-    margin-bottom: 20px;
-    background: #d1d1d1;
+    margin-bottom: 14px;
+    background: var(--card);
     border: 2px solid transparent;
     border-radius: 8px;
+    font: 16px inherit;
     font-family: inherit;
-    color: #323437;
-    font-size: 15px;
-    outline: none;
-    transition: border 0.2s ease;
+    resize: vertical;
 }
 
-dialog input[type="date"]:focus {
-    border-color: #e2b714;
+dialog input:focus,
+.ask textarea:focus {
+    border-color: var(--accent);
+    outline: 0;
 }
 
-#closeBtn {
-    width: 100%;
-    padding: 12px;
-    background: #e2b714;
-    color: #e2e2e2;
-    border: none;
+/* Shared button look for dialog confirm + generic .action + submit */
+#closeBtn,
+.action,
+.submitBtn {
+    border: 0;
     border-radius: 8px;
-    font-family: inherit;
-    font-size: 15px;
+    background: var(--accent);
+    color: #323437;
     font-weight: 600;
+    font-size: 15px;
+    padding: 13px 28px;
     cursor: pointer;
-    transition: all 0.2s ease;
 }
 
-#closeBtn:hover {
-    background: #f0c522;
+#closeBtn,
+.action {
+    width: 100%;
+    margin-top: 8px;
 }
 
-/* --- Main Content Layout --- */
+.action.danger {
+    background: var(--red);
+    color: #fff;
+}
+
+.action.quiet {
+    background: var(--panel);
+}
+
+
+/* ============================================================
+   Page layout & headings
+   ============================================================ */
 .content-wrapper {
-    padding: 10px 16px;
     max-width: 720px;
     margin: 0 auto;
+    padding: 10px 16px;
 }
 
 h1 {
-    color: #5e5e5e;
     font-size: 22px;
     text-align: center;
-    margin: 24px 0 14px 0;
-    font-weight: 600;
+    margin: 24px 0 14px;
 }
 
+/* Little yellow underline under h1 */
 h1::after {
     content: "";
     display: block;
     width: 48px;
-    height: 2px;
-    background: #e2b714;
+    height: 3px;
+    background: var(--accent);
     border-radius: 10px;
     margin: 10px auto 0;
 }
 
 h2 {
-    color: #5e5e5e;
-    font-size: 20px;
+    font-size: 18px;
     text-align: center;
     margin-bottom: 10px;
 }
 
 p {
-    color: #8a8a8a;
+    color: #666;
     line-height: 1.5;
-    margin-bottom: 16px;
+    margin-bottom: 14px;
     font-size: 13px;
 }
 
-/* --- Tables (Compact) --- */
+
+/* ============================================================
+   Booking grid (tables)
+   ============================================================ */
 table {
+    width: 100%;
+    table-layout: fixed;
     border-collapse: separate;
     border-spacing: 4px;
-    table-layout: fixed;
-    width: 100%;
-    margin-bottom: 20px;
+    margin-bottom: 24px;
 }
 
 th {
-    font-family: inherit;
-    padding: 6px 4px;
-    color: #5e5e5e;
-    background: #d1d1d1;
+    background: var(--panel);
     border-radius: 6px;
-    font-weight: 600;
-    font-size: 12px;
-    text-align: center;
-    width: 60px;
     font-size: 13px;
+    padding: 6px 2px;
 }
 
-.sticky-header thead th {
+/* First column = time labels */
+th:first-child {
+    width: 60px;
+}
+
+/* Keep the machine-number row visible while scrolling */
+thead th {
     position: sticky;
-    top: 78px;
+    top: var(--nav-h);
     z-index: 10;
-    box-shadow: 0 3px 4px -3px rgba(0,0,0,0.1);
-    background: #d1d1d1;
+    /* Fakes a 4px gap so rows don't appear glued to the header */
+    box-shadow: 0 0 0 4px var(--bg);
 }
 
-td {
-    padding: 0;
-    border: none;
-    height: 40px;
+
+/* ---------- Machine-number header buttons ---------- */
+.machine {
+    width: 100%;
+    min-height: 36px;
+    border: 0;
+    border-radius: 5px;
+    background: var(--card);
+    color: var(--text);
+    font-weight: 700;
+    cursor: pointer;
 }
 
+.machine:hover {
+    background: var(--accent);
+}
+
+.machine.broken {
+    background: var(--warn);
+    color: #222;
+}
+
+.machine.locked {
+    background: #777;
+    color: #fff;
+}
+
+
+/* ---------- Time-slot cells ---------- */
 .slot {
     display: block;
     width: 100%;
     height: 42px;
-    padding: 0;
-    margin: 0;
     border: 2px solid transparent;
     border-radius: 6px;
-    background: #d1d1d1;
+    background: var(--card);
     cursor: pointer;
-    box-sizing: border-box;
-    transition: all 0.2s ease;
 }
 
-.slot:hover {
-    background: #c8c8c8;
-    border-color: #e2b714;
+.slot:hover:enabled {
+    border-color: var(--accent);
 }
 
-.slot.booked { 
-    background: #ca4754; 
-    color: white;
+.slot.broken,
+.legend .broken {
+    background: #f2c9a0;
+}
+
+.slot.selected,
+.legend .selected {
+    background: var(--accent);
+}
+
+.slot.mine,
+.legend .mine {
+    background: #8CC084;
+}
+
+.slot.booked,
+.legend .booked {
+    background: var(--red);
+}
+
+.slot.locked {
+    background: #999;
+}
+
+.slot:disabled {
     cursor: not-allowed;
 }
 
-.slot.broken { 
-    background: #8a8a8a; 
-    color: white;
-    cursor: not-allowed; 
+/* Tick mark on selected / my own slots */
+.slot.selected::after,
+.slot.mine::after {
+    content: "✓";
+    font-weight: 700;
 }
 
-.slot.mine { 
-    background: #e2b714; 
-    color: #e2e2e2;
+.slot.mine::after {
+    color: #fff;
 }
 
-/* Submit Button */
-.submit-container {
-    text-align: center;
-    margin-top: 12px;
-    margin-bottom: 30px;
+
+/* ---------- Colour legend ---------- */
+.legend {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: 6px 14px;
+    font-size: 12px;
+    margin-bottom: 12px;
 }
 
-.submitBtn {
-    border: none;
-    background: #e2b714;
-    border-radius: 8px;
-    outline: none;
-    color: #e2e2e2;
-    font-size: 14px;
-    font-family: inherit;
-    font-weight: 600;
-    padding: 12px 32px;
+.legend i {
     display: inline-block;
+    width: 12px;
+    height: 12px;
+    margin-right: 5px;
+    border-radius: 3px;
+    background: var(--card);
+    vertical-align: -1px;
+}
+
+.legend small {
+    width: 100%;
     text-align: center;
-    cursor: pointer;
-    transition: all 0.2s ease;
-    letter-spacing: 1px;
 }
 
-.submitBtn:hover {
-    background: #f0c522;
-    box-shadow: 0 4px 12px rgba(226, 183, 20, 0.3);
+
+/* ============================================================
+   Sticky submit bar
+   ============================================================ */
+.submit-container {
+    position: sticky;
+    bottom: 0;
+    z-index: 20;
+    text-align: center;
+    padding: 12px 0 calc(12px + env(safe-area-inset-bottom));
+    background: var(--bg);
 }
 
-.submitBtn:active {
-    transform: scale(0.98);
+.submitBtn:disabled {
+    opacity: 0.6;
+}
+
+
+/* ============================================================
+   Toasts
+   ============================================================ */
+.toasts {
+    position: fixed;
+    z-index: 100;
+    left: 50%;
+    transform: translateX(-50%);
+    bottom: 90px;
+    width: min(420px, calc(100% - 32px));
+    display: grid;
+    gap: 8px;
+    pointer-events: none;
+}
+
+.toast {
+    padding: 14px 16px;
+    border-radius: 8px;
+    background: #323437;
+    color: #fff;
+    border-left: 6px solid var(--red);
+    font-size: 13px;
+    line-height: 1.4;
+    box-shadow: 0 8px 24px #0004;
+    animation: rise 0.2s ease-out;
+}
+
+.toast.warn    { border-color: var(--accent); }
+.toast.success { border-color: #5a9e5f; }
+
+@keyframes rise {
+    from {
+        opacity: 0;
+        transform: translateY(8px);
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .toast {
+        animation: none;
+    }
+}
+
+
+/* ============================================================
+   Small screens
+   ============================================================ */
+@media (max-width: 480px) {
+    .content-wrapper {
+        padding: 6px;
+    }
+
+    table {
+        border-spacing: 3px;
+    }
+
+    th {
+        font-size: 11px;
+    }
+
+    th:first-child {
+        width: 46px;
+    }
+
+    .slot {
+        height: 44px;      /* iOS-friendly tap target */
+    }
+
+    .submitBtn {
+        width: 100%;
+    }
 }
