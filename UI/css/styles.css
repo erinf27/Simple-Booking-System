@@ -455,3 +455,19 @@ thead th {
     background: var(--accent);
     border-radius: 4px;
 }
+
+/* ---------- Login image ---------- */
+.imgL {
+    display: flex;
+    justify-content: center;
+    margin-bottom: 20px;
+}
+
+.imgL img {
+    width: clamp(120px, 45%, 220px);
+    max-width: 220px;
+    height: auto;
+    display: block;
+    border-radius: 8px;
+    object-fit: cover;
+}
