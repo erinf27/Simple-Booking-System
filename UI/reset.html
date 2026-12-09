@@ -1,0 +1,26 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>New password · Laundry</title>
+    <link rel="stylesheet" href="css/styles.css">
+    <link rel="stylesheet" href="css/login.css">
+    <link rel="stylesheet" href="css/auth.css">
+</head>
+<body class="login">
+  <main class="login-main"><div class="login-form">
+    <div class="login-header"><h2>new password<span class="accent">.</span></h2><p>choose a new password</p></div>
+    <form id="reset">
+      <div class="form-group">
+        <label for="password">new password <span class="accent-dot">✧</span></label>
+        <input type="password" id="password" autocomplete="new-password" placeholder="••••••••" required>
+        <span class="error" id="passwordError"></span>
+      </div>
+      <button type="submit" class="submit-btn">save password</button>
+    </form>
+    <div id="message"></div>
+  </div></main>
+  <script type="module" src="js/reset.js"></script>
+</body>
+</html>

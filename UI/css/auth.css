@@ -1,0 +1,27 @@
+/* Shared by login, signup and reset pages */
+.password-wrap { position:relative; }
+.password-wrap input { padding-right:52px; }
+.eye { position:absolute; top:0; right:0; width:48px; height:100%; display:grid; place-items:center; background:none; border:0; border-radius:0 8px 8px 0; color:#8a8a8a; cursor:pointer; }
+.eye:hover, .eye:focus-visible { color:#323437; outline:0; }
+
+.alert { display:flex; gap:12px; align-items:flex-start; text-align:left; padding:14px; border-radius:8px; border-left:5px solid; font-size:13px; line-height:1.45; animation:rise .2s ease-out; }
+.alert b { flex:none; width:20px; height:20px; border-radius:50%; display:grid; place-items:center; color:#fff; font-size:12px; }
+.alert.error   { background:#ca47541f; border-color:#ca4754; color:#8f2a35; }
+.alert.error b { background:#ca4754; }
+.alert.success { background:#5a9e5f26; border-color:#5a9e5f; color:#2f6a34; }
+.alert.success b { background:#5a9e5f; }
+.alert.info    { background:#e2b71433; border-color:#e2b714; color:#6b5606; }
+.alert.info b  { background:#e2b714; color:#323437; }
+@keyframes rise { from { opacity:0; transform:translateY(6px); } }
+@media (prefers-reduced-motion:reduce) { .alert { animation:none; } }
+
+.form-options { flex-wrap:wrap; gap:8px 16px; }
+.forgot-link { padding:6px 0; }
+.submit-btn:disabled { opacity:.7; }
+
+@media (max-width:600px) {
+  body.login, body.signup { min-height:100dvh; }
+  .login-main, .signup-main { min-height:auto; padding-top:32px; }
+  .form-group input { font-size:16px; } /* stops iOS zooming into the field */
+  .login-header, .signup-header { margin-bottom:24px; }
+}

@@ -1,17 +1,13 @@
-/* ============================================================
-   Light theme, #e2b714 accent
-   ============================================================ */
 
-/* ---------- Design tokens ---------- */
 :root {
-    --bg:      #e2e2e2;   /* page background        */
-    --panel:   #d1d1d1;   /* table headers, inactive */
-    --card:    #ededed;   /* slot / input surfaces   */
-    --text:    #4a4a4a;
-    --accent:  #e2b714;   /* brand yellow            */
-    --red:     #ca4754;   /* booked / danger         */
-    --warn:    #e07b24;   /* broken machine          */
-    --nav-h:   78px;      /* used to offset sticky thead */
+    --bg:     #e2e2e2;   /* page background          */
+    --panel:  #d1d1d1;   /* table headers, inactive  */
+    --card:   #ededed;   /* slot / input surfaces    */
+    --text:   #4a4a4a;
+    --accent: #e2b714;   /* brand yellow             */
+    --red:    #ca4754;   /* booked / danger          */
+    --warn:   #e07b24;   /* broken machine           */
+    --nav-h:  78px;      /* offset for sticky thead  */
 }
 
 
@@ -34,7 +30,6 @@ button {
     touch-action: manipulation;
 }
 
-/* Keyboard-only focus ring (doesn't show on mouse click) */
 button:focus-visible {
     outline: 3px solid #323437;
     outline-offset: 1px;
@@ -42,7 +37,7 @@ button:focus-visible {
 
 
 /* ============================================================
-   Dialogs (date picker + any future modal)
+   Dialogs
    ============================================================ */
 dialog {
     position: fixed;
@@ -67,7 +62,6 @@ dialog::backdrop {
     backdrop-filter: blur(3px);
 }
 
-/* Row of "Today / Tomorrow / In 2 days" pills */
 .date-shortcuts {
     display: flex;
     flex-wrap: wrap;
@@ -89,7 +83,6 @@ dialog::backdrop {
     background: var(--accent);
 }
 
-/* Date input & any textarea inside a dialog or .ask panel */
 dialog input[type="date"],
 .ask textarea {
     width: 100%;
@@ -109,7 +102,6 @@ dialog input:focus,
     outline: 0;
 }
 
-/* Shared button look for dialog confirm + generic .action + submit */
 #closeBtn,
 .action,
 .submitBtn {
@@ -154,7 +146,6 @@ h1 {
     margin: 24px 0 14px;
 }
 
-/* Little yellow underline under h1 */
 h1::after {
     content: "";
     display: block;
@@ -180,7 +171,7 @@ p {
 
 
 /* ============================================================
-   Booking grid (tables)
+   Booking grid
    ============================================================ */
 table {
     width: 100%;
@@ -197,22 +188,17 @@ th {
     padding: 6px 2px;
 }
 
-/* First column = time labels */
 th:first-child {
     width: 60px;
 }
 
-/* Keep the machine-number row visible while scrolling */
 thead th {
     position: sticky;
     top: var(--nav-h);
     z-index: 10;
-    /* Fakes a 4px gap so rows don't appear glued to the header */
     box-shadow: 0 0 0 4px var(--bg);
 }
 
-
-/* ---------- Machine-number header buttons ---------- */
 .machine {
     width: 100%;
     min-height: 36px;
@@ -239,7 +225,7 @@ thead th {
 }
 
 
-/* ---------- Time-slot cells ---------- */
+/* ---------- Slots ---------- */
 .slot {
     display: block;
     width: 100%;
@@ -282,7 +268,6 @@ thead th {
     cursor: not-allowed;
 }
 
-/* Tick mark on selected / my own slots */
 .slot.selected::after,
 .slot.mine::after {
     content: "✓";
@@ -294,7 +279,7 @@ thead th {
 }
 
 
-/* ---------- Colour legend ---------- */
+/* ---------- Legend ---------- */
 .legend {
     display: flex;
     flex-wrap: wrap;
@@ -402,10 +387,71 @@ thead th {
     }
 
     .slot {
-        height: 44px;      /* iOS-friendly tap target */
+        height: 44px;
     }
 
     .submitBtn {
         width: 100%;
     }
+}
+
+
+/* ============================================================
+   Admin page
+   ============================================================ */
+
+/* Navbar link styled as a button (e.g. "Admin", "Back to Booking") */
+.nav-extra {
+    display: inline-block;
+    padding: 9px 12px;
+    border: 0;
+    border-radius: 8px;
+    background: var(--panel);
+    color: var(--text);
+    font: 600 13px 'Roboto Mono', Consolas, monospace;
+    text-decoration: none;
+    cursor: pointer;
+}
+
+
+/* ---------- Stat cards grid ---------- */
+.cards {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(200px, 1fr));
+    gap: 10px;
+}
+
+.card {
+    background: var(--card);
+    border-radius: 10px;
+    padding: 14px;
+    text-align: center;
+    border-top: 6px solid #5a9e5f;   /* default = healthy */
+}
+
+.card.broken { border-color: var(--warn); }
+.card.urgent { border-color: var(--red); }
+.card.locked { border-color: #777; }
+
+
+/* ---------- Horizontal bar rows ---------- */
+.bar {
+    display: grid;
+    grid-template-columns: 110px 1fr 30px;
+    gap: 8px;
+    align-items: center;
+    font-size: 12px;
+    margin-bottom: 8px;
+}
+
+.bar div {
+    background: var(--panel);
+    border-radius: 4px;
+}
+
+.bar i {
+    display: block;
+    height: 16px;
+    background: var(--accent);
+    border-radius: 4px;
 }
